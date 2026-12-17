@@ -200,28 +200,51 @@ document.getElementById("cf").addEventListener("submit", (event) => {
   status.textContent = "";
   status.dataset.state = "";
 
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+
   fetch("/api/contact", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
     body: JSON.stringify({
       name: senderName,
       email: senderEmail,
       subject,
       message
-    })
+    }),
+    signal: controller.signal
   })
     .then(async (response) => {
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Unable to send message.");
+      const contentType = response.headers.get("content-type") || "";
+      const result = contentType.includes("application/json")
+        ? await response.json()
+        : null;
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error("Email service unavailable. This site must be deployed with a serverless API enabled.");
+        }
+        if (response.status === 405) {
+          throw new Error("This hosting provider does not support the contact form API.");
+        }
+        throw new Error(result?.error || "Unable to send message.");
+      }
       status.dataset.state = "success";
       status.textContent = "Your message has been sent.";
       form.reset();
     })
     .catch((error) => {
       status.dataset.state = "error";
-      status.textContent = error.message || "Unable to send message.";
+      if (error.name === "AbortError") {
+        status.textContent = "The email service timed out. Please try again.";
+      } else if (error instanceof TypeError) {
+        status.textContent = "Could not reach the email service. Please check your connection.";
+      } else {
+        status.textContent = error.message || "Unable to send message.";
+      }
     })
     .finally(() => {
+      window.clearTimeout(timeoutId);
       submitButton.disabled = false;
       submitButton.textContent = "Send Message";
     });
