@@ -293,6 +293,10 @@ nav { overflow: visible; }
 .contact-form textarea { min-height: 150px; resize: vertical; }
 .input-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .contact-form .btn { width: fit-content; cursor: pointer; background: var(--brand); color: var(--on-brand); font: inherit; }
+.contact-form .btn:disabled { cursor: wait; opacity: 0.65; }
+#contactStatus { min-height: 24px; margin: 12px 0 0; }
+#contactStatus[data-state="success"] { color: #1e9e5a; }
+#contactStatus[data-state="error"] { color: #c33; }
 .footer { margin-top: 52px; padding: 24px 12px 0; border-top: 1px solid var(--line); text-align: center; }
 .footer p { margin: 0; }
 

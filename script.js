@@ -187,13 +187,44 @@ typeNextCharacter();
 document.getElementById("cf").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  const submitButton = form.querySelector('button[type="submit"]');
+  const status = document.getElementById("contactStatus");
   const formData = new FormData(form);
   const senderName = formData.get("name");
   const senderEmail = formData.get("email");
   const subject = formData.get("subject") || "Portfolio message";
   const message = formData.get("message");
-  const body = `${message}\n\nFrom: ${senderName} (${senderEmail})`;
-  window.location.href = `mailto:askalemariamaman1@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  submitButton.disabled = true;
+  submitButton.textContent = "Sending...";
+  status.textContent = "";
+  status.dataset.state = "";
+
+  fetch("/api/contact", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: senderName,
+      email: senderEmail,
+      subject,
+      message
+    })
+  })
+    .then(async (response) => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to send message.");
+      status.dataset.state = "success";
+      status.textContent = "Your message has been sent.";
+      form.reset();
+    })
+    .catch((error) => {
+      status.dataset.state = "error";
+      status.textContent = error.message || "Unable to send message.";
+    })
+    .finally(() => {
+      submitButton.disabled = false;
+      submitButton.textContent = "Send Message";
+    });
 });
 
 const backToTop = document.getElementById("up");
